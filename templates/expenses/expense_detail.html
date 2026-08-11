@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}{{ expense.description }} - {{ group.name }}{% endblock %}
+{% block content %}
+<div class="card">
+  <div class="flex between">
+    <h2 class="mt-0">{{ expense.description }}</h2>
+    {% if can_edit %}
+    <div class="flex">
+      <a href="{% url 'expense_update' group.pk expense.pk %}" class="btn small secondary">Edit</a>
+      <a href="{% url 'expense_delete' group.pk expense.pk %}" class="btn small danger">Delete</a>
+    </div>
+    {% endif %}
+  </div>
+
+  <p class="muted">In group <a href="{% url 'group_detail' group.pk %}">{{ group.name }}</a></p>
+
+  <div class="grid cols-2">
+    <div class="stat"><div class="label">Amount</div><div class="value">{{ expense.amount }}</div></div>
+    <div class="stat"><div class="label">Paid by</div><div class="value" style="font-size:1.1rem;">{{ expense.paid_by.profile.name_with_dot }}</div></div>
+  </div>
+
+  <hr>
+  <p><strong>Split type:</strong> {{ expense.get_split_type_display }}</p>
+  <p><strong>Date:</strong> {{ expense.updated_at|date:"d/m/Y H:i" }}</p>
+  {% if expense.notes %}<p><strong>Notes:</strong> {{ expense.notes }}</p>{% endif %}
+
+  <h3>Split breakdown</h3>
+  <table>
+    <thead><tr><th>Person</th><th>Owes</th></tr></thead>
+    <tbody>
+      {% for split in splits %}
+      <tr>
+        <td>{{ split.user.profile.name_with_dot }}</td>
+        <td>{{ split.share_amount }}{% if split.percentage %} ({{ split.percentage }}%){% endif %}{% if split.shares %} ({{ split.shares }} share{{ split.shares|pluralize }}){% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <hr>
+  <a href="{% url 'group_detail' group.pk %}" class="btn secondary">← Back to group</a>
+</div>
+{% endblock %}

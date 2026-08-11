@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Log in - SplitEase{% endblock %}
+{% block content %}
+<div class="card" style="margin: 40px auto;">
+  <h2 class="mt-0">Log in</h2>
+  <p class="muted">This app is private — accounts are created by an admin or invitation.</p>
+  {% if form.errors %}
+    <p style="color: var(--red);">Your username/email and password didn't match. Please try again.</p>
+  {% endif %}
+  <form method="post">
+    {% csrf_token %}
+    <p>
+      <label for="id_username">Username or email</label>
+      <input class="input" type="text" name="username" id="id_username" placeholder="Enter username or email" autofocus required>
+    </p>
+    <p>
+      <label for="id_password">Password</label>
+      <input class="input" type="password" name="password" id="id_password" required>
+    </p>
+    <input type="hidden" name="next" value="{{ next }}">
+    <button type="submit" class="btn" style="width:100%;">Log in</button>
+  </form>
+  <p style="text-align: center; margin-top: 1.5rem;">
+    <a href="{% url 'password_reset' %}">Forgot your password?</a>
+  </p>
+</div>
+{% endblock %}

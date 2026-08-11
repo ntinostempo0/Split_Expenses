@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Select Group - SplitEase{% endblock %}
+{% block content %}
+
+<div class="flex between mb-2">
+  <a href="{% url 'expense_create' groups.0.pk %}" class="btn fab-btn">
+    <i class="bi bi-plus-lg" style="font-size: 1.1rem;"></i> <span>Add to {{ groups.0.name }}</span>
+  </a>
+</div>
+
+<div class="container" style="max-width: 600px; margin: 20px auto; margin-bottom: 80px !important;">
+  <div class="card">
+    <h2 class="mt-0" style="font-size: 1.3rem; margin-bottom: 6px;">
+      <i class="bi bi-receipt" style="color: var(--accent); margin-right: 6px;"></i>Add Expense
+    </h2>
+    <p class="muted" style="font-size: 0.88rem; margin-bottom: 16px;">
+      Choose a group to record this expense for:
+    </p>
+
+    {% if groups %}
+      <div style="display: flex; flex-direction: column; gap: 8px;">
+        {% for group in groups %}
+        <a href="{% url 'expense_create' group.pk %}" class="group-select-row">
+          <div style="font-weight: 600; font-size: 1rem; color: var(--text);">
+            {{ group.name }}
+          </div>
+          <div style="display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 0.85rem;">
+            <span>{{ group.currency }}</span>
+            <i class="bi bi-chevron-right" style="font-size: 0.8rem;"></i>
+          </div>
+        </a>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="empty-state" style="padding: 16px 0; margin: 0;">
+        You aren't in any active groups yet. <a href="{% url 'group_create' %}">Create a group</a> first.
+      </p>
+    {% endif %}
+
+    <div style="margin-top: 16px; text-align: center;">
+      <a href="{% url 'dashboard' %}" class="btn secondary small">Cancel</a>
+    </div>
+  </div>
+</div>
+
+<style>
+  .group-select-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 14px;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    text-decoration: none;
+    transition: all 0.15s ease;
+  }
+
+  .group-select-row:hover {
+    border-color: var(--accent) !important;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+  }
+</style>
+
+{% endblock %}

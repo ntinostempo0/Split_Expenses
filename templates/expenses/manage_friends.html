@@ -1,0 +1,200 @@
+{% extends "base.html" %}
+{% block title %}Manage Friends - SplitEase{% endblock %}
+{% block content %}
+
+<!-- Include jQuery and Select2 Assets -->
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+
+<style>
+  /* --- Custom Select2 Direct Search Theme --- */
+  
+  /* The normal closed input container box */
+  .select2-container--default .select2-selection--single {
+    background-color: var(--panel-2, #fafafa);
+    border: 1px solid var(--border, #ccc);
+    border-radius: 8px;
+    height: 42px;
+    display: flex;
+    align-items: center;
+    padding: 0 6px;
+    position: relative;
+  }
+  
+  /* Focus styling state */
+  .select2-container--default.select2-container--focus .select2-selection--single {
+    border-color: var(--accent-2, #0056b3);
+    outline: none;
+  }
+
+  /* Closed text style */
+  .select2-container--default .select2-selection--single .select2-selection__rendered {
+    color: var(--text, #333);
+    font-size: 0.92rem;
+    padding-left: 6px;
+    padding-right: 20px;
+  }
+
+  /* Clear button 'x' */
+  .select2-container--default .select2-selection--single .select2-selection__clear {
+    color: var(--muted, #777);
+    margin-right: 12px;
+    font-size: 1.1rem;
+    position: absolute;
+    right: 20px;
+    z-index: 2;
+  }
+
+  /* Dropdown arrow placement */
+  .select2-container--default .select2-selection--single .select2-selection__arrow {
+    height: 40px;
+    right: 8px;
+    position: absolute;
+  }
+
+  /* MAGIC TRICK: When dropdown is open, hide the default text display 
+     and shift the real search input text field up into the container box space! */
+  .select2-container--open .select2-selection__rendered {
+    visibility: hidden;
+  }
+
+  .select2-container--open .select2-dropdown {
+    border-top: 1px solid var(--border, #ccc);
+    margin-top: -42px; /* Pulls the dropdown container up precisely over the select box */
+  }
+
+  .select2-container--default .select2-search--dropdown {
+    padding: 0;
+  }
+
+  /* Style the inner search text box field to exactly mirror your main app input layout */
+  .select2-container--default .select2-search--dropdown .select2-search__field {
+    background-color: var(--panel-2, #fafafa);
+    border: 1px solid var(--accent-2, #0056b3);
+    color: var(--text, #333);
+    border-radius: 8px;
+    height: 42px;
+    padding: 0 12px;
+    font-size: 0.92rem;
+    font-family: inherit;
+    outline: none;
+  }
+
+  /* The actual drop down selection panel below */
+  .select2-dropdown {
+    background-color: var(--panel, #ffffff);
+    border: 1px solid var(--border, #ccc);
+    border-radius: var(--radius, 6px);
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.3);
+    z-index: 1050;
+  }
+
+  /* Option element items layout */
+  .select2-results__option {
+    padding: 8px 12px;
+    color: var(--text, #333);
+    font-size: 0.92rem;
+  }
+
+  /* Highlight/Hover options list state */
+  .select2-container--default .select2-results__option--highlighted[aria-selected] {
+    background-color: var(--accent, #0056b3);
+    color: #ffffff;
+  }
+
+  /* Chosen active item target state */
+  .select2-container--default .select2-results__option[aria-selected=true] {
+    background-color: var(--panel-2, #fafafa);
+    color: var(--muted, #777);
+  }
+
+  form p {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  /* --- Friend Row Container Items --- */
+  .friend-row-overlay {
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    z-index: 1;
+  }
+  .friend-row:hover {
+    background-color: var(--panel-2);
+  }
+</style>
+
+<div class="container" style="margin: 10px auto 0;">
+
+  <div class="card mb-2" style="padding: 14px 16px;">
+    <h2 class="mt-0" style="font-size: 1.25rem; margin-bottom: 6px;">
+      <i class="bi bi-person-plus" style="margin-right: 6px; color: var(--accent);"></i>Add Friend
+    </h2>
+    <p class="muted" style="font-size: 0.82rem; margin-bottom: 14px;">
+      Type your friend's platform username down below to sync profiles directly.
+    </p>
+
+    <form method="post" style="margin: 0;">
+      {% csrf_token %}
+      {{ form.as_p }}
+      <button type="submit" class="btn small" style="width: 100%; margin-top: 12px; padding: 8px;">
+        <i class="bi bi-plus-lg"></i> Add Friend
+      </button>
+    </form>
+  </div>
+
+  <div class="card" style="padding: 14px 16px;">
+    <h2 class="mt-0" style="font-size: 1.25rem; margin-bottom: 12px;"> Your Friends</h2>
+
+    {% if friends %}
+      <div style="display: flex; flex-direction: column;">
+        {% for friend in friends %}
+        <div class="friend-row" style="position: relative; display: flex; justify-content: space-between; align-items: center; padding: 10px 8px; border-bottom: 1px solid var(--border); border-radius: 6px; transition: background-color 0.15s ease;">
+
+          <a href="{% url 'friend_profile' friend.pk %}" class="friend-row-overlay"></a>
+
+          <div style="display: flex; flex-direction: column; gap: 2px; position: relative; z-index: 1; pointer-events: none;">
+            <div style="font-weight: 600; font-size: 0.95rem; color: var(--text);">
+              {{ friend.profile.name_with_dot_static }} 
+            </div>
+            <div class="muted" style="font-size: 0.78rem;">@{{ friend.username }}</div>
+          </div>
+
+          <form method="post" action="{% url 'remove_friend' friend.pk %}" onsubmit="return confirm('Are you sure you want to unfriend {{ friend.username }}? This will sever mutual calculations.');" style="margin: 0; position: relative; z-index: 2;">
+            {% csrf_token %}
+            <button type="submit" class="btn small danger" style="padding: 4px 8px; font-size: 0.75rem;">
+              <i class="bi bi-person-x"></i> Remove
+            </button>
+          </form>
+
+        </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="empty-state" style="padding: 16px 0; margin: 0;">You haven't added any platform friends yet.</p>
+    {% endif %}
+  </div>
+
+</div>
+
+<!-- Initialize Select2 Field Context -->
+<script>
+  $(document).ready(function() {
+    // 1. Initialize Select2 on our form element
+    var $select = $('.searchable-select').select2({
+      placeholder: "Search and select a friend...",
+      width: '100%'
+    });
+
+    // 2. FIX: Auto-focus the search field on the very first click
+    $select.on('select2:open', function() {
+      // Small timeout guarantees the element is fully rendered in the DOM before focusing
+      setTimeout(function() {
+        document.querySelector('.select2-search__field').focus();
+      }, 10);
+    });
+  });
+</script>
+{% endblock %}

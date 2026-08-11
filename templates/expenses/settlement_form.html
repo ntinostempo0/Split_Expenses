@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Settle up - {{ group.name }}{% endblock %}
+{% block content %}
+<div class="card">
+  <h2 class="mt-0">Settle up in {{ group.name }}</h2>
+  <p class="muted">Record that one member paid another back in real life (cash, bank transfer, etc).</p>
+  <form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit" class="btn">Record settlement</button>
+    <a href="{% url 'group_detail' group.pk %}" class="btn secondary">Cancel</a>
+  </form>
+</div>
+{% endblock %}

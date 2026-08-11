@@ -1,0 +1,28 @@
+{% for e in expenses %}
+<div class="expense-row-link" 
+     style="position: relative; display: flex; justify-content: space-between; align-items: center; padding: 6px 4px; border-bottom: 1px solid var(--border); gap: 12px; border-radius: 6px; transition: background-color 0.15s ease;">
+
+  <a href="{% url 'expense_detail' group.pk e.pk %}" class="expense-overlay-link"></a>
+
+  <div style="display: flex; flex-direction: column; gap: 2px;">
+    <span class="expense-title-text" style="font-weight: 600; font-size: 0.92rem; color: var(--text); transition: color 0.15s ease;">
+      {{ e.description }}
+    </span>
+    <div class="muted" style="font-size: 0.78rem; display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+      <span style="display: inline-flex; align-items: center; gap: 3px;">
+        <i class="bi bi-clock" style="font-size: 0.72rem;"></i>
+        {{ e.updated_at|date:"d/m/Y" }}
+      </span>
+      <span style="position: relative;">• Paid by <strong>{{ e.paid_by.profile.name_with_dot_static }}</strong></span>
+    </div>
+  </div>
+
+  <div style="text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; min-width: 80px;">
+    <div style="font-size: 1.05rem; font-weight: 700; color: var(--text);">{{ e.amount }}</div>
+    <span class="badge" style="padding: 1px 6px; font-size: 0.7rem; font-weight: 500;">
+      {{ e.get_split_type_display }}
+    </span>
+  </div>
+
+</div>
+{% endfor %}

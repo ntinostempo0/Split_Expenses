@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Delete expense{% endblock %}
+{% block content %}
+<div class="card">
+  <h2 class="mt-0">Delete "{{ object.description }}"?</h2>
+  <p class="muted">This will permanently remove this expense ({{ object.amount }}) and its split. This can't be undone.</p>
+  <form method="post">
+    {% csrf_token %}
+    <button type="submit" class="btn danger">Yes, delete it</button>
+    <a href="{% url 'expense_detail' object.group_id object.pk %}" class="btn secondary">Cancel</a>
+  </form>
+</div>
+{% endblock %}

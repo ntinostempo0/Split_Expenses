@@ -1,0 +1,240 @@
+{% extends "base.html" %}
+{% block title %}Dashboard - SplitEase{% endblock %}
+{% block content %}
+<h2 class="mt-1">Hey {{ user.profile.display_name }}</h2>
+
+<div class="flex between mb-2">
+  <a href="{% url 'expense_group_select' %}" class="btn fab-btn">
+    <i class="bi bi-plus-lg" style="font-size: 1.1rem;"></i> <span>Add expense</span>
+  </a>
+</div>
+
+<div class="card mb-2">
+  <div class="flex between">
+    <h2 class="mt-0">Your groups</h2>
+    <a href="{% url 'group_create' %}" class="btn small">+ New group</a>
+  </div>
+  {% if group_rows %}
+  <table>
+    <thead><tr><th>Group</th><th>Your balance</th><th></th></tr></thead>
+    <tbody>
+      {% for row in group_rows %}
+      <tr class="clickable-row">
+        <td style="font-weight: 600;">
+          <a href="{% url 'group_detail' row.group.pk %}" class="group-name-text row-anchor" style="text-decoration: none; display: block; width: 100%;">
+            {{ row.group.name }}
+          </a>
+        </td>
+        <td>
+          <a href="{% url 'group_detail' row.group.pk %}" class="row-anchor" style="text-decoration: none; display: inline-block;">
+            {% if row.balance > 0 %} 
+              <span class="badge bg-success" style="background: var(--green); border-color: var(--green); color: #ffffff; cursor: pointer;">owed {{ row.balance }}</span>  
+            {% elif row.balance < 0 %} 
+              <span class="badge bg-danger" style="background: var(--red); border-color: var(--red); color: #ffffff; cursor: pointer;">owes {{ row.balance|cut:"-" }}</span>
+            {% else %}
+              <span class="badge bg-secondary" style="background: var(--panel-2); border-color: var(--border); color: var(--muted); cursor: pointer;">settled up</span>
+            {% endif %}
+          </a>
+        </td>
+        <td style="text-align: right;">
+          <a href="{% url 'group_detail' row.group.pk %}" class="row-link">View →</a>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="empty-state">You're not in any groups yet. <a href="{% url 'group_create' %}">Create one</a> to get started.</p>
+  {% endif %}
+</div>
+
+<style>
+  /* --- Make the entire table row behave like a clickable link --- */
+  .clickable-row {
+    position: relative;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+  }
+
+  .clickable-row:hover {
+    background-color: var(--panel-2); 
+    border-bottom: 1px solid var(--accent) !important;
+  }
+
+  .clickable-row .row-link::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 1;
+  }
+
+  .clickable-row td {
+    position: relative;
+    z-index: 2;
+  }
+  
+  .row-anchor {
+    position: relative;
+    z-index: 3;
+  }
+
+  /* FIXED: Set the default title color here */
+  .group-name-text {
+    color: var(--text);
+    transition: color 0.15s ease;
+  }
+
+  /* FIXED: Added !important to override any remaining browser overrides */
+  .clickable-row:hover .group-name-text {
+    color: var(--accent-2) !important;
+  }
+
+  .clickable-row:hover .row-link {
+    color: var(--accent-2);
+    text-decoration: none;
+    transition: color 0.15s ease;
+  }
+</style>
+
+
+
+
+<details class="card mb-2" style="padding: 14px 16px; display: block;">
+  <summary style="list-style: none; display: flex; justify-content: space-between; align-items: center; cursor: pointer; font-weight: 700;">
+    <h2 class="mt-0" style="font-size: 1.25rem; margin: 0;">Settlement Summary</h2>
+    <i class="bi bi-chevron-down muted toggle-chevron" style="font-size: 0.9rem; transition: transform 0.2s ease;"></i>
+  </summary>
+
+  <div class="d-flex gap-3" style="margin-top: 14px;">
+    <div class="flex-fill">
+      <h3 style="font-size: 1rem; margin-bottom: 1rem; margin-top: 0;">Users who owe me</h3>
+      {% if users_owe_me %}
+        <table>
+          <thead><tr><th>Person</th><th>Amount</th></tr></thead>
+          <tbody>
+            {% for row in users_owe_me %}
+            <tr>
+              <td>{{ row.user.profile.name_with_dot }}</td>
+              <td class="positive">{{ row.amount }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% else %}
+        <p class="empty-state">No one owes you money.</p>
+      {% endif %}
+    </div>
+
+    <div class="flex-fill">
+      <h3 style="font-size: 1rem; margin-bottom: 1rem; margin-top: 0;">Users I owe</h3>
+      {% if i_owe_users %}
+        <table>
+          <thead><tr><th>Person</th><th>Amount</th></tr></thead>
+          <tbody>
+            {% for row in i_owe_users %}
+            <tr>
+              <td>{{ row.user.profile.name_with_dot }}</td>
+              <td class="negative">{{ row.amount }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% else %}
+        <p class="empty-state">You don't owe anyone money.</p>
+      {% endif %}
+    </div>
+  </div>
+</details>
+
+
+<details class="card mb-2" style="padding: 14px 16px; display: block; margin-bottom: 80px !important;">
+  <summary style="list-style: none; display: flex; justify-content: space-between; align-items: center; cursor: pointer; font-weight: 700;">
+    <h2 class="mt-0" style="font-size: 1.25rem; margin: 0;">Recent activity</h2>
+    <i class="bi bi-chevron-down muted toggle-chevron" style="font-size: 0.9rem; transition: transform 0.2s ease;"></i>
+  </summary>
+
+  <div style="margin-top: 14px;">
+    {% if recent_expenses %}
+      <div style="display: flex; flex-direction: column; gap: 8px;">
+        {% for e in recent_expenses %}
+          <a class="activity-card" href="{% url 'expense_detail' e.group_id e.pk %}" style="text-decoration: none; color: inherit; display: block;">
+            
+            <div class="stat flex-fill w-100" style="padding: 10px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--panel-2);">
+
+              <div class="slabel" style="font-size: 0.8rem; color: var(--muted); margin-bottom: 6px;">
+                {{ e.group.name }} | Paid By: {{ e.paid_by.profile.display_name }} at {{ e.date }}
+              </div>
+
+              <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px;">
+                <div class="activity-title" style="font-weight: 500; font-size: 1rem; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transition: color 0.15s ease;">
+                  {{ e.description }}
+                </div>
+
+                <div class="value" style="font-weight: 700; font-size: 1.1rem; white-space: nowrap;">
+                  {{ e.amount }} {{ e.group.currency }}
+                </div>
+              </div>
+
+            </div>
+          </a>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="empty-state" style="margin: 0; padding: 10px 0;">No expenses yet.</p>
+    {% endif %}
+  </div>
+</details>
+
+<style>
+  /* --- Corrected Hover Effects --- */
+  
+  .activity-card {
+    transition: transform 0.15s ease;
+  }
+
+  /* When hovering over the link card */
+  .activity-card:hover {
+    text-decoration: none; /* Prevent browser global a:hover underline */
+    transform: translateY(-2px); /* Matches your .clickable-card lift style */
+  }
+
+  /* Highlight the .stat container border using your design tokens */
+  .activity-card:hover .stat {
+    border-color: var(--accent) !important; 
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+  }
+
+  /* Light up the description text with your hover accent color */
+  .activity-card:hover .activity-title {
+    color: var(--accent-2) !important;
+  }
+
+  /* --- Collapse Chevron utilities --- */
+  details summary::-webkit-details-marker,
+  details summary::marker {
+    display: none !important;
+  }
+  
+  details[open] summary .toggle-chevron {
+    transform: rotate(-180deg);
+  }
+</style>
+
+
+<style>
+  /* Hides default browser triangle flags on Chrome/Safari/Firefox */
+  details summary::-webkit-details-marker,
+  details summary::marker {
+    display: none !important;
+  }
+  
+  /* Rotates the Bootstrap chevron upside down elegantly when the card expands */
+  details[open] summary .toggle-chevron {
+    transform: rotate(-180deg);
+  }
+</style>
+
+
+{% endblock %}

@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Groups - SplitEase{% endblock %}
+{% block content %}
+<div class="flex between mb-2">
+  <h1>Your groups</h1>
+  <a href="{% url 'group_create' %}" class="btn">+ New group</a>
+</div>
+
+<div class="grid cols-2">
+  {% for group in groups %}
+  <a href="{% url 'group_detail' group.pk %}" class="card clickable-card" style="display: block; text-decoration: none; color: inherit;">
+    
+    <h3 class="mt-0">
+      <span class="group-title-text">{{ group.name }}</span> 
+      {% if group.is_archived %}<span class="badge">archived</span>{% endif %}
+    </h3>
+    
+    <p class="muted">{{ group.description|default:"No description" }}</p>
+    
+    <div class="flex between">
+      <span class="muted">{{ group.members.count }} member{{ group.members.count|pluralize }}</span>
+      <span>Total: {{ group.total_expenses|floatformat:2 }}</span>
+    </div>
+    
+  </a>
+  {% empty %}
+  <p class="empty-state">No groups yet. <a href="{% url 'group_create' %}">Create your first group</a>.</p>
+  {% endfor %}
+</div>
+{% endblock %}

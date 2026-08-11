@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Invite a Friend - SplitEase{% endblock %}
+{% block content %}
+<div class="container" style="margin: 10px auto 0;">
+  
+  <div class="card" style="margin-bottom: 20px;">
+    <h2 class="mt-0"><i class="bi bi-envelope-plus" style="margin-right: 8px; color: var(--accent-2)"></i>Invite Friends</h2>
+    <p class="muted" style="font-size: 0.88rem; margin-bottom: 20px;">
+      Fill in an email address to send a direct email invite, or leave it blank and tap <strong>Generate Share Link</strong> to send it on social media.
+    </p>
+    
+    <form method="post">
+      {% csrf_token %}
+      {{ form.as_p }}
+      
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px;">
+        <button type="submit" name="action" value="email" class="btn">
+          <i class="bi bi-send" style="margin-right: 4px;"></i> Send Email Invite
+        </button>
+        
+        <button type="submit" name="action" value="link" class="btn secondary" style="border-color: var(--accent);">
+          <i class="bi bi-link-45deg" style="margin-right: 4px;"></i> Generate Share Link
+        </button>
+      </div>
+    </form>
+  </div>
+
+  {% if generated_link %}
+  <div class="card" style="border-color: var(--accent); background: var(--panel-2);">
+    <h3 class="mt-0" style="font-size: 1.1rem; color: var(--accent-2); margin-bottom: 8px;">
+      <i class="bi bi-share" style="margin-right:6px;"></i> Ready to Share
+    </h3>
+    <p class="muted" style="font-size: 0.82rem; margin: 0 0 12px 0;">This invitation token link stays valid for exactly 7 days.</p>
+    
+    <div style="display: flex; gap: 8px;">
+      <input type="text" id="shareUrl" class="input" value="{{ generated_link }}" readonly 
+             style="background: var(--panel); border-color: var(--border); font-family: monospace; font-size: 0.85rem;">
+      <button onclick="copyToClipboard()" id="copyBtn" class="btn" style="white-space: nowrap; min-width: 90px;">
+        Copy Link
+      </button>
+    </div>
+  </div>
+
+  <script>
+    function copyToClipboard() {
+      const copyText = document.getElementById("shareUrl");
+      const btn = document.getElementById("copyBtn");
+      
+      copyText.select();
+      copyText.setSelectionRange(0, 99999);
+      navigator.clipboard.writeText(copyText.value);
+      
+      btn.innerHTML = "Copied!";
+      btn.style.background = "var(--green)";
+      btn.style.color = "#ffffff";
+      
+      setTimeout(() => {
+        btn.innerHTML = "Copy Link";
+        btn.style.background = "var(--accent)";
+      }, 3000);
+    }
+  </script>
+  {% endif %}
+</div>
+{% endblock %}

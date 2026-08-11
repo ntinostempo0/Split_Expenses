@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+{% block title %}Other Details - {{ group.name }}{% endblock %}
+{% block content %}
+
+<div class="container" style="margin: 20px auto;">
+  <div class="flex between mb-3" style="align-items: center; margin-bottom: 20px;">
+    <h1 class="mt-0" style="font-size: 1.5rem; margin: 0;">History & Settlements</h1>
+    <a href="{% url 'group_detail' group.pk %}" class="btn secondary small">
+      <i class="bi bi-arrow-left"></i> Back to Group
+    </a>
+  </div>
+
+  <!-- Settlements Card -->
+  <div class="card mb-2" style="padding: 12px 14px;">
+    <h2 class="mt-0" style="font-size: 1.2rem; margin-bottom: 10px;">Settlements</h2>
+    
+    {% if settlements %}
+    <table style="width: 100%;">
+      <thead>
+        <tr style="border-bottom: 1px solid var(--border);">
+          <th style="padding: 4px; font-size: 0.75rem;">From</th>
+          <th style="padding: 4px; font-size: 0.75rem;">To</th>
+          <th style="padding: 4px; font-size: 0.75rem; text-align: right;">Amount</th>
+          {% if is_group_admin %}<th style="padding: 4px; width: 35px;"></th>{% endif %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in settlements %}
+        <tr style="border-bottom: none;">
+          <td style="padding: 6px 4px 0 4px; font-size: 0.88rem; font-weight: 500; vertical-align: bottom;">
+            {{ s.paid_by.profile.name_with_dot }}
+          </td>
+          <td style="padding: 6px 4px 0 4px; font-size: 0.88rem; font-weight: 500; vertical-align: bottom;">
+            {{ s.paid_to.profile.name_with_dot }}
+          </td>
+          <td style="padding: 6px 4px 0 4px; font-size: 0.88rem; text-align: right; font-weight: 600; color: var(--green); vertical-align: bottom;">
+            {{ s.amount }} {{ group.currency }}
+          </td>
+          
+          {% if is_group_admin %}
+          <td rowspan="2" style="padding: 4px; text-align: right; vertical-align: middle; width: 35px;">
+            <form method="post" action="{% url 'settlement_delete' group.pk s.pk %}" onsubmit="return confirm('Delete this settlement?');" style="display:inline; margin: 0;">
+              {% csrf_token %}
+              <button type="submit" class="btn small danger" style="padding: 3px 6px; font-size: 0.72rem;">
+                <i class="bi bi-trash"></i>
+              </button>
+            </form>
+          </td>
+          {% endif %}
+        </tr>
+
+        <tr style="border-bottom: 1px solid var(--border);">
+          <td colspan="3" style="padding: 0 4px 6px 4px; font-size: 0.78rem; color: var(--muted); font-style: italic;">
+            <i class="bi bi-calendar3" style="font-size: 0.7rem; margin-right: 3px;"></i>
+            {{ s.date|date:"M d, y" }}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="empty-state" style="padding: 12px 0; margin: 0; font-size: 0.9rem;">No settlements recorded yet.</p>
+    {% endif %}
+  </div>
+
+  <!-- Expandable Expense Summary Card -->
+    <div class="card mb-2" style="padding: 12px 14px;">
+      <div class="flex between accordion-trigger" style="cursor: pointer; user-select: none;">
+        <h2 class="mt-0 flex" style="margin-bottom: 0; font-size: 1.2rem; gap: 8px;">
+          <i class="bi bi-chevron-right accordion-icon" style="transition: transform 0.2s ease; font-size: 1.1rem; color: var(--muted);"></i>
+          Expense Breakdown
+        </h2>
+      </div>
+  
+      <div class="accordion-content" style="display: none; margin-top: 16px;">
+        <div style="display: flex; flex-direction: column; gap: 10px;">
+          <div class="flex between" style="padding: 8px 0; border-bottom: 1px solid var(--border);">
+            <span style="font-size: 0.88rem; color: var(--muted);">Group Total Expenses:</span>
+            <span style="font-size: 0.92rem; font-weight: 600;">{{ total_group_expenses|floatformat:2 }} {{ group.currency }}</span>
+          </div>
+          
+          <div class="flex between" style="padding: 8px 0; border-bottom: 1px solid var(--border);">
+            <span style="font-size: 0.88rem; color: var(--muted);">Total You Paid Out-of-Pocket:</span>
+            <span style="font-size: 0.92rem; font-weight: 600; color: var(--text);">{{ my_total_paid|floatformat:2 }} {{ group.currency }}</span>
+          </div>
+          
+          <div class="flex between" style="padding: 8px 0;">
+            <span style="font-size: 0.88rem; color: var(--muted);">Your Total Share (Paid for You):</span>
+            <span style="font-size: 0.92rem; font-weight: 600; color: var(--text);">{{ my_total_share|floatformat:2 }} {{ group.currency }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  <!-- Expandable Activity Log Card -->
+  <div class="card mb-2" style="padding: 12px 14px;">
+    <div class="flex between accordion-trigger" style="cursor: pointer; user-select: none;">
+      <h2 class="mt-0 flex" style="margin-bottom: 0; font-size: 1.2rem; gap: 8px;">
+        <i class="bi bi-chevron-right accordion-icon" style="transition: transform 0.2s ease; font-size: 1.1rem; color: var(--muted);"></i>
+        Activity Log
+      </h2>
+    </div>
+
+    <div class="accordion-content" style="display: none; margin-top: 16px;">
+      {% if activity_logs %}
+        <ul style="list-style:none; padding:0; margin: 0;">
+          {% for log in activity_logs %}
+            <li class="muted" style="padding:8px 0; border-bottom:1px solid var(--border); font-size: 0.85rem;">
+              <span style="color: var(--text); font-weight: 500;">{{ log.created_at|date:"d/m/Y H:i" }}</span> — {{ log.message }}
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="empty-state" style="padding: 12px 0; margin: 0; font-size: 0.9rem;">No activity yet.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Reusable JS for Accordions -->
+  <script>
+    document.addEventListener('DOMContentLoaded', function() {
+      const triggers = document.querySelectorAll('.accordion-trigger');
+
+      triggers.forEach(trigger => {
+        trigger.addEventListener('click', function() {
+          const card = this.closest('.card');
+          const content = card.querySelector('.accordion-content');
+          const icon = card.querySelector('.accordion-icon');
+
+          if (content.style.display === 'none' || !content.style.display) {
+            content.style.display = 'block';
+            icon.style.transform = 'rotate(90deg)';
+          } else {
+            content.style.display = 'none';
+            icon.style.transform = 'rotate(0deg)';
+          }
+        });
+      });
+    });
+  </script>
+</div>
+
+{% endblock %}

@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}New group - SplitEase{% endblock %}
+{% block content %}
+<div class="card">
+  <h2 class="mt-0">Create a new group</h2>
+  <form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit" class="btn">Create group</button>
+    <a href="{% url 'group_list' %}" class="btn secondary">Cancel</a>
+  </form>
+</div>
+{% endblock %}

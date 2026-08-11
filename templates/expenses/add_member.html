@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% block title %}Add Group Members{% endblock %}
+
+{% block content %}
+<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+
+<style>
+  /* --- Custom Select2 Dark Theme Overrides --- */
+  
+  /* The Main input container box */
+  .select2-container--default .select2-selection--multiple {
+    background-color: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    min-height: 42px;
+    padding: 2px 6px;
+  }
+  
+  /* Focus styling */
+  .select2-container--default.select2-container--focus .select2-selection--multiple {
+    border-color: var(--accent-2);
+    outline: none;
+  }
+
+  /* The selected tags (pills) */
+  .select2-container--default .select2-selection--multiple .select2-selection__choice {
+    background-color: var(--accent);
+    border: none;
+    color: #ffffff;
+    border-radius: 6px;
+    padding: 3px 10px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    margin-top: 6px;
+  }
+
+  /* The 'x' delete icon inside chosen pills */
+  .select2-container--default .select2-selection--multiple .select2-selection__choice__remove {
+    color: rgba(255, 255, 255, 0.7);
+    border-right: none;
+    margin-right: 6px;
+  }
+  .select2-container--default .select2-selection--multiple .select2-selection__choice__remove:hover {
+    color: #ffffff;
+    background: transparent;
+  }
+
+  /* The open dropdown panel */
+  .select2-dropdown {
+    background-color: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.5);
+    z-index: 1050;
+  }
+
+  /* Search input styling inside the dropdown */
+  .select2-container--default .select2-search--inline .select2-search__field {
+    color: var(--text);
+    font-family: inherit;
+    margin-top: 7px;
+  }
+
+  /* List items inside the dropdown */
+  .select2-results__option {
+    padding: 8px 12px;
+    color: var(--text);
+    font-size: 0.92rem;
+  }
+
+  /* Highlighted/Hovered item list state */
+  .select2-container--default .select2-results__option--highlighted[aria-selected] {
+    background-color: var(--accent);
+    color: #ffffff;
+  }
+
+  /* Already selected items down in the open dropdown */
+  .select2-container--default .select2-results__option[aria-selected=true] {
+    background-color: var(--panel-2);
+    color: var(--muted);
+  }
+
+  /* Quick fix for checkbox alignment layout within form paragraph blocks */
+  form p {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  form p has(input[type="checkbox"]) {
+    flex-direction: row-reverse;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 10px;
+    margin: 16px 0;
+  }
+  form input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    accent-color: var(--accent);
+  }
+</style>
+
+<div class="card">
+  <h2>Add Members to {{ group.name }}</h2>
+  
+  <form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <div style="margin-top: 20px;">
+      <button type="submit" class="btn">Add Selected Friends</button>
+      <a href="{% url 'group_detail' group.pk %}" class="btn secondary">Cancel</a>
+    </div>
+  </form>
+</div>
+
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+
+<script>
+  $(document).ready(function() {
+    // This turns your multiple-select field into a searchable tag/token pill interface!
+    $('.searchable-select').select2({
+      placeholder: "Search and select multiple friends...",
+      allowClear: true,
+      width: '100%'
+    });
+  });
+</script>
+{% endblock %}

@@ -1,0 +1,166 @@
+{% extends "base.html" %}
+{% load webpush_notifications %}
+
+{% block title %}Your profile{% endblock %}
+{% block content %}
+<div class="card">
+  <h2 class="mt-0">Your profile</h2>
+  <p class="muted" style="margin-bottom: 24px;">Username: {{ user.username }} {% if user.is_staff %}<span class="badge admin">staff</span>{% endif %}</p>
+
+  <form method="post">
+    {% csrf_token %}
+
+    {% if form.non_field_errors %}
+      <div class="messages">
+        {% for error in form.non_field_errors %}
+          <li class="error">{{ error }}</li>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    <div style="display: flex; gap: 10px; align-items: flex-end; width: 100%; margin-bottom: 0.7rem;">
+      
+      <div class="floating-group" style="flex-grow: 1; margin-bottom: 0;">
+        {{ form.nickname }}
+        <label for="{{ form.nickname.id_for_label }}">{{ form.nickname.label }}</label>
+        
+        {% if form.nickname.errors %}
+          <div style="color: var(--red); font-size: 0.78rem; margin-top: 4px;">
+            {% for error in form.nickname.errors %}{{ error }}{% endfor %}
+          </div>
+        {% endif %}
+      </div>
+
+      <div class="color-picker-container">
+        {{ form.avatar_color }}
+        {% if form.avatar_color.errors %}
+          <div style="color: var(--red); font-size: 0.78rem; margin-top: 4px;">
+            {% for error in form.avatar_color.errors %}{{ error }}{% endfor %}
+          </div>
+        {% endif %}
+      </div>
+
+    </div>
+
+    {% for field in form %}
+      {% if field.name != 'nickname' and field.name != 'avatar_color' %}
+        <div class="floating-group">
+          {{ field }}
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+
+          {% if field.errors %}
+            <div style="color: var(--red); font-size: 0.78rem; margin-top: 4px;">
+              {% for error in field.errors %}{{ error }}{% endfor %}
+            </div>
+          {% endif %}
+        </div>
+      {% endif %}
+    {% endfor %}
+
+    <button type="submit" class="btn" style="margin-top: 12px; width: 100%;">Save Changes</button>
+  </form>
+
+  <hr>
+
+  <h4 style="margin: 16px 0 6px 0; font-size: 1.1rem;">Notification Preferences</h4>
+  <p class="muted" style="font-size: 0.85rem; margin-bottom: 12px;">Receive push notifications on this device when you are part of a shared expense.</p>
+
+  <div class="flex between align-items-center mb-3" style="padding: 10px; background: var(--panel-2); border-radius: 6px; border: 1px solid var(--border); gap: 12px;">
+    <span class="muted" id="push-status-text" style="font-size: 0.82rem; font-weight: 500;">Checking status...</span>
+    {% webpush_button with_class="btn small" %}
+  </div>
+
+  <hr>
+  <a href="{% url 'password_change' %}">Change password →</a>
+</div>
+
+<style>
+  /* Color picker box container - matches the height of your input fields */
+  .color-picker-container {
+    width: 50px;
+    height: 50px; /* Adjust if your theme input height differs slightly */
+    flex-shrink: 0;
+  }
+
+  /* Style the color input specifically */
+  .color-picker-container input[type="color"] {
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 100%;
+    background-color: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 4px;
+    cursor: pointer;
+    box-sizing: border-box;
+    transition: border-color 0.15s ease;
+  }
+
+  .color-picker-container input[type="color"]:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+
+  /* Remove default browser padding/border lines inside the color swatch */
+  .color-picker-container input[type="color"]::-webkit-color-swatch-wrapper {
+    padding: 0;
+  }
+  
+  .color-picker-container input[type="color"]::-webkit-color-swatch {
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: calc(var(--radius) - 4px);
+  }
+
+  .color-picker-container input[type="color"]::-moz-color-swatch {
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: calc(var(--radius) - 4px);
+  }
+</style>
+
+<script>
+  document.addEventListener("DOMContentLoaded", function() {
+    const wpBtn = document.getElementById("webpush-subscribe-button");
+    const statusText = document.getElementById("push-status-text");
+
+    function updateStatusUI() {
+      if (!wpBtn || !statusText) return;
+
+      if (Notification.permission === "denied") {
+        statusText.innerText = "Blocked by browser settings";
+        return;
+      }
+
+      const isSubscribed = wpBtn.textContent.toLowerCase().includes("unsub") || 
+                           wpBtn.textContent.toLowerCase().includes("de-register");
+
+      if (isSubscribed) {
+        statusText.innerText = "Enabled on this browser";
+        wpBtn.classList.add("secondary");
+      } else {
+        statusText.innerText = "Notifications disabled";
+        wpBtn.classList.remove("secondary");
+      }
+    }
+
+    if (wpBtn) {
+      updateStatusUI();
+
+      const observer = new MutationObserver(function(mutations) {
+        updateStatusUI();
+      });
+
+      observer.observe(wpBtn, { 
+        childList: true,      
+        characterData: true,  
+        subtree: true 
+      });
+
+      wpBtn.addEventListener("click", function() {
+        setTimeout(updateStatusUI, 300);
+      });
+    }
+  });
+</script>
+{% endblock %}

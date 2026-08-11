@@ -1,0 +1,212 @@
+{% extends "base.html" %}
+{% block title %}{% if is_new %}Add expense{% else %}Edit expense{% endif %} - {{ group.name }}{% endblock %}
+{% block content %}
+
+<!-- Include jQuery and Select2 Assets -->
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+
+
+
+<div class="card">
+  <form method="post" id="expense-form" action="{{ request.path }}">
+    {% csrf_token %}
+
+    <div class="flex between">
+      <h2 class="mt-0">{% if is_new %}Add expense to {{ group.name }}{% else %}Edit expense{% endif %} </h2>
+      <button type="submit" class="btn"><i class="bi bi-floppy2-fill"></i></button>
+    </div>
+
+    <div class="floating-group">
+      {{ form.description }}
+      <label for="{{ form.description.id_for_label }}">Description</label>
+    </div>
+
+    <div class="grid cols-2" id="amount-container">
+      <div class="floating-group">
+        {{ form.amount }}
+        <label for="{{ form.amount.id_for_label }}">Amount</label>
+      </div>
+    </div>
+
+    <div class="grid cols-2">
+      <div class="floating-group">
+        {{ form.paid_by }}
+        <label for="{{ form.paid_by.id_for_label }}">Paid by</label>
+      </div>
+    </div>
+
+    <div class="floating-group">
+      {{ form.split_type }}
+      <label for="{{ form.split_type.id_for_label }}">Split type</label>
+    </div>
+
+    
+    <div class="flex between" id="split-between-header" style="margin-bottom: 12px; align-items: center;">
+      <h5 style="margin: 0; font-weight: 600;">Split between</h5>
+      <button type="button" id="toggle-participants-btn" class="btn small secondary">Select all</button>
+    </div>
+
+    <div id="participants-container">
+    {% for choice in form.fields.participants.queryset %}
+      {% with field_id="participant_"|add:choice.id|stringformat:"s" %}
+      <div class="split-row" style="display: flex; align-items: center; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--border);">
+
+        <label style="display: flex; align-items: center; gap: 12px; margin: 0; color: var(--text); cursor: pointer; user-select: none;">
+                       <div class="switch-container">
+                       {% with vals=form.participants.value id_s=choice.id|stringformat:"s" %}
+                       <input type="checkbox" name="participants" value="{{ choice.id }}" id="{{ field_id }}" class="switch-input"
+                         {% if vals and choice.id in vals %}checked{% elif vals and id_s in vals %}checked{% endif %}>
+                       {% endwith %}
+                       <span class="switch-slider"></span>
+                     </div>
+          <span>{{ choice.profile.name_with_dot_static }}</span>
+        </label>
+
+        <span class="split-extra" data-split="EXACT" style="display:none;">
+          <input class="input" type="number" step="0.01" min="0" 
+                 name="exact_amount_{{ choice.id }}" 
+                 placeholder="0.00" 
+                 value="{{ choice.saved_exact_amount|default_if_none:'' }}">
+        </span>
+
+        <span class="split-extra" data-split="PERCENT" style="display:none;">
+          <input class="input" type="number" step="0.01" min="0" max="100" 
+                 name="percentage_{{ choice.id }}" 
+                 placeholder="%" 
+                 value="{{ choice.saved_percentage|default_if_none:'' }}">
+        </span>
+
+        <span class="split-extra" data-split="SHARES" style="display:none;">
+          <input class="input" type="number" step="1" min="0" 
+                 name="shares_{{ choice.id }}" 
+                 placeholder="shares" 
+                 value="{{ choice.saved_shares|default:'1' }}">
+        </span>
+      </div>
+      {% endwith %}
+    {% endfor %}
+    </div>
+
+    <div class="flex justify-content-end mt-2">
+      <div>
+        <a href="{% url 'group_detail' group.pk %}" class="btn secondary">Cancel</a>
+        <button type="submit" class="btn">{% if is_new %}Add expense{% else %}Save changes{% endif %}</button>
+      </div>
+    </div>
+
+    <div class="floating-group mt-2">
+      {{ form.notes }}
+      <label for="{{ form.notes.id_for_label }}">Notes</label>
+    </div>
+
+  </form>
+</div>
+
+<script>
+  const splitTypeSelect = document.getElementById('id_split_type');
+  const amountContainer = document.getElementById('amount-container');
+  const expenseForm = document.getElementById('expense-form');
+
+  function updateExtraFields() {
+    if (!splitTypeSelect) return;
+    const type = splitTypeSelect.value;
+
+    document.querySelectorAll('.split-extra').forEach(el => {
+      el.style.display = (el.dataset.split === type) ? 'inline-block' : 'none';
+    });
+
+    if (amountContainer) {
+      if (type === 'EXACT') {
+        amountContainer.style.display = 'none';
+      } else {
+        amountContainer.style.display = 'grid';
+      }
+    }
+
+    // Hide participants area and header for PERSONAL split type
+    const participantsContainer = document.getElementById('participants-container');
+    const toggleBtn = document.getElementById('toggle-participants-btn');
+    const header = document.getElementById('split-between-header');
+    if (type === 'PERSONAL') {
+      if (participantsContainer) participantsContainer.style.display = 'none';
+      if (toggleBtn) toggleBtn.style.display = 'none';
+      if (header) header.style.display = 'none';
+    } else {
+      if (participantsContainer) participantsContainer.style.display = '';
+      if (toggleBtn) toggleBtn.style.display = '';
+      if (header) header.style.display = '';
+    }
+  }
+
+  $(document).ready(function() {
+    // Helper function to manage floating state dynamically based on value or focus presence
+    function checkSelect2Value(el) {
+      var $parent = $(el).closest('.floating-group');
+      if ($(el).val() || $(el).hasClass('select2-hidden-accessible') && $parent.find('.select2-container--open').length > 0) {
+        $parent.addClass('select2-active');
+      } else {
+        $parent.removeClass('select2-active');
+      }
+    }
+
+    // 1. Initialize the Select2 dropdown inputs
+    var $searchSelects = $('.searchable-select').select2({
+      minimumResultsForSearch: 0,
+      width: '100%'
+    });
+
+    // 2. Add structural triggers for the floating label animations
+    $searchSelects.on('select2:open', function() {
+      $(this).closest('.floating-group').addClass('select2-active');
+      setTimeout(() => {
+        document.querySelector('.select2-search__field').focus();
+      }, 10);
+    });
+
+    $searchSelects.on('select2:close change', function() {
+      checkSelect2Value(this);
+    });
+
+    // Run verification step across elements immediately on render initialization
+    $('.searchable-select').each(function() {
+      checkSelect2Value(this);
+    });
+
+    // Select/Deselect All button logic: attach once and reflect current checkbox state
+    const toggleBtn = document.getElementById('toggle-participants-btn');
+    function updateToggleButtonText() {
+      const boxes = Array.from(document.querySelectorAll('input[name="participants"]'));
+      if (!boxes.length || !toggleBtn) return;
+      const anyUnchecked = boxes.some(cb => !cb.checked);
+      toggleBtn.textContent = anyUnchecked ? 'Select all' : 'Deselect all';
+    }
+    if (toggleBtn) {
+      toggleBtn.addEventListener('click', function() {
+        const boxes = Array.from(document.querySelectorAll('input[name="participants"]'));
+        const anyUnchecked = boxes.some(cb => !cb.checked);
+        boxes.forEach(cb => cb.checked = anyUnchecked);
+        updateToggleButtonText();
+      });
+      // Update button text whenever a participant checkbox changes
+      document.querySelectorAll('input[name="participants"]').forEach(cb => {
+        cb.addEventListener('change', updateToggleButtonText);
+      });
+      // Initialize button text based on current selections
+      updateToggleButtonText();
+    }
+
+    // Sync with your extra split criteria checks layout adjustments
+    $('#id_split_type').on('change', updateExtraFields);
+    updateExtraFields();
+  });
+  
+  if (expenseForm) {
+    expenseForm.addEventListener('submit', function() {
+      const groupDetailUrl = "{% url 'group_detail' group.pk %}";
+      window.history.replaceState(null, '', groupDetailUrl);
+    });
+  }
+</script>
+{% endblock %}

@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}{{ target_user.username }}'s Network - SplitEase{% endblock %}
+{% block content %}
+<div class="container" style="margin: 10px auto 0; max-width: 500px;">
+
+  <div style="margin-bottom: 12px;">
+    <a href="{% url 'manage_friends' %}" style="font-size: 0.85rem; text-decoration: none; color: var(--accent);">
+      ← Back to your friends
+    </a>
+  </div>
+
+  <div class="card mb-2" style="padding: 16px; text-align: center;">
+    <div style="font-size: 1.5rem; font-weight: 700; margin-bottom: 4px;">
+      {{ target_user.profile.name_with_dot }}
+    </div>
+    <div class="muted" style="font-size: 0.85rem; margin-bottom: 14px;">@{{ target_user.username }}</div>
+    
+    <div style="border-top: 1px solid var(--border); padding-top: 12px; margin-top: 4px; text-align: left;">
+      <div style="font-size: 0.8rem; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px;">
+        <i class="bi bi-wallet2"></i> Payment Transfer Options
+      </div>
+      
+      <div style="display: flex; flex-direction: column; gap: 6px; font-size: 0.85rem;">
+        <div class="flex between" style="padding: 4px 0;">
+          <span style="font-weight: 500;">IRIS:</span>
+          <span class="muted">{% if target_user.profile.iris %}<strong>{{ target_user.profile.iris }}</strong>{% else %}Not provided{% endif %}</span>
+        </div>
+        <div class="flex between" style="padding: 4px 0;">
+          <span style="font-weight: 500;">Revolut:</span>
+          <span class="muted">{% if target_user.profile.revolut %}<strong>{{ target_user.profile.revolut }}</strong>{% else %}Not provided{% endif %}</span>
+        </div>
+        <div class="flex between" style="padding: 4px 0;">
+          <span style="font-weight: 500;">Payzy:</span>
+          <span class="muted">{% if target_user.profile.payzy %}<strong>{{ target_user.profile.payzy }}</strong>{% else %}Not provided{% endif %}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" style="padding: 14px 16px;">
+    <h3 class="mt-0" style="font-size: 1.1rem; margin-bottom: 12px;">
+      {{ target_user.profile.display_name }}'s Friends
+    </h3>
+
+    {% if friend_items %}
+      <div style="display: flex; flex-direction: column;">
+        {% for item in friend_items %}
+        <div class="flex between" style="padding: 10px 4px; border-bottom: 1px solid var(--border); align-items: center;">
+
+          <div>
+            <div style="font-weight: 600; font-size: 0.95rem;">
+              {{ item.user.profile.name_with_dot }}
+            </div>
+            <div class="muted" style="font-size: 0.78rem;">@{{ item.user.username }}</div>
+          </div>
+
+          <div>
+            {% if item.is_already_friend %}
+              <span class="badge" style="background: var(--panel-2); border: 1px solid var(--border); color: var(--muted); font-size: 0.75rem; padding: 4px 8px;">
+                <i class="bi bi-check-lg"></i> Friend
+              </span>
+            {% else %}
+              <form method="post" action="{% url 'friend_profile' item.user.pk %}" style="margin: 0;">
+                {% csrf_token %}
+                <button type="submit" class="btn small" style="padding: 4px 8px; font-size: 0.75rem;">
+                  <i class="bi bi-person-plus"></i> Add
+                </button>
+              </form>
+            {% endif %}
+          </div>
+
+        </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="empty-state" style="padding: 16px 0; margin: 0;">This user has no other platform friends yet.</p>
+    {% endif %}
+  </div>
+
+</div>
+{% endblock %}

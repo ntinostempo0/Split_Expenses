@@ -1,0 +1,266 @@
+{% extends "base.html" %}
+{% block title %}{{ group.name }} - SplitEase{% endblock %}
+
+{% block content %}
+
+<h1 class="mt-0">{{ group.name }} ({{ group.currency }}) <span class="badge">{{ memberships.count }} member{{ memberships.count|pluralize }}</span>  {% if group.is_archived %}<span class="badge">archived</span>{% endif %}</h1>
+
+<div class="flex between mb-2">
+  <div>
+    <a href="{% url 'settlement_create' group.pk %}" class="btn secondary">Settle up</a>
+    <a href="{% url 'group_other_details' group.pk %}" class="btn secondary">Other details</a>
+  </div>
+
+  <a href="{% url 'expense_create' group.pk %}" class="btn fab-btn">
+    <i class="bi bi-plus-lg" style="font-size: 1.1rem;"></i> <span>Add expense</span>
+  </a>
+</div>
+
+<div class="flex between mb-2">
+  <div class="stat w-100">
+    <div class="label">Your balance</div>
+    <div class="value {% if my_balance > 0 %}positive{% elif my_balance < 0 %}negative{% endif %}">
+      {% if my_balance > 0 %}+{{ my_balance|floatformat:2 }}{% else %}{{ my_balance|floatformat:2 }}{% endif %}
+    </div>
+  </div>
+  <div class="stat w-100">
+    <div class="label">Total group spend</div>
+    <div class="value">{{ group.total_expenses|floatformat:2 }}</div>
+  </div>
+</div>
+
+<div class="card mb-2">
+  <div class="flex between debts-trigger" style="cursor: pointer; user-select: none;">
+    <h2 class="mt-0 flex" style="margin-bottom: 0; gap: 8px;">
+      <i class="bi bi-chevron-right debts-icon" style="transition: transform 0.2s ease; font-size: 1.1rem; color: var(--muted);"></i>
+      Who owes what
+    </h2>
+  </div>
+
+  <div class="debts-content" style="display: none; margin-top: 16px; transition: all 0.2s ease;">
+    <table>
+      <thead><tr><th>Member</th><th>Balance</th></tr></thead>
+      <tbody>
+        {% for member, balance in balances %}
+        <tr>
+          <td>{{ member.profile.name_with_dot }}</td>
+          <td class="{% if balance > 0 %}positive{% elif balance < 0 %}negative{% endif %}" style="font-weight: 600;">
+            {% if balance > 0 %}is owed {{ balance }}{% elif balance < 0 %}owes {{ balance|cut:"-" }}{% else %}settled up{% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    <hr>
+    <h3 style="margin-top: 12px; font-size: 1.05rem;">Suggested settlements</h3>
+    {% if simplified_debts %}
+    <table>
+      <thead><tr><th>From</th><th>To</th><th>Amount</th><th></th></tr></thead>
+      <tbody>
+        {% for tx in simplified_debts %}
+        <tr>
+          <td>{{ tx.from_user.profile.name_with_dot }}</td>
+          <td>{{ tx.to_user.profile.name_with_dot }}</td>
+          <td style="font-weight: 600;">{{ tx.amount }}</td>
+          <td>
+            <a class="btn small" 
+               href="{% url 'settlement_create' group.pk %}?from={{ tx.from_user.pk }}&to={{ tx.to_user.pk }}&amount={{ tx.amount }}&quick_settle=true"
+               onclick="event.stopPropagation(); return confirm('Are you sure you want to settle up ${{ tx.amount }} from {{ tx.from_user.profile.display_name }} to {{ tx.to_user.profile.display_name }}?');"
+               style="padding: 3px 8px;">
+              <i class="bi bi-coin"></i>
+            </a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="empty-state" style="padding: 12px 0; margin: 0; font-size: 0.9rem;">Everyone is settled up! 🎉</p>
+    {% endif %}
+  </div>
+</div>
+
+<div class="card mb-2">
+  <div class="flex between expand-trigger" style="cursor: pointer; user-select: none;">
+    <h2 class="mt-0 flex" style="margin-bottom: 0; gap: 8px;">
+      <i class="bi bi-chevron-right toggle-icon" style="transition: transform 0.2s ease; font-size: 1.1rem; color: var(--muted);"></i>
+      Members
+    </h2>
+    {% if is_group_admin %}
+      <a href="{% url 'add_member' group.pk %}" class="btn small" onclick="event.stopPropagation();">+ Add member</a>
+    {% endif %}
+  </div>
+
+  <div class="expandable-content" style="display: none; margin-top: 16px; transition: all 0.2s ease;">
+    <table>
+      <thead>
+        <tr>
+          <th>User</th>
+          {% if is_group_admin %}<th style="text-align: right;">Delete</th>{% endif %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for m in memberships %}
+        <tr>
+          <td>{{ m.user.profile.name_with_dot }}</td>
+          {% if is_group_admin %}
+          <td style="text-align: right;">
+            <form method="post" action="{% url 'remove_member' group.pk m.user.pk %}" onsubmit="return confirm('Remove {{ m.user.profile.display_name }} from this group?');" style="display:inline;">
+              {% csrf_token %}
+              <button type="submit" class="btn small danger"><i class="bi bi-trash"></i></button>
+            </form>
+          </td>
+          {% endif %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    {% if is_group_admin %}
+    <hr>
+    <form method="post" action="{% url 'group_archive_toggle' group.pk %}">
+      {% csrf_token %}
+      <button type="submit" class="btn secondary small">
+        {% if group.is_archived %}Reactivate group{% else %}Archive group{% endif %}
+      </button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+
+<div class="card mb-2" style="margin-bottom: 80px !important;">
+  <div class="flex between mt-0" style="margin-bottom: 12px;">
+    <h2 style="margin: 0; font-size: 1.2rem;">Expenses</h2>
+  </div>
+
+  {% if expenses %}
+  <div id="expenses-container" 
+       data-url="{% url 'group_expenses_load_more' group.pk %}" 
+       style="display: flex; flex-direction: column;">
+    {% include "expenses/_expense_list_items.html" %}
+  </div>
+  
+  <div style="text-align: center; padding: 16px;">
+    <button id="load-more-btn" class="btn secondary small" style="width: 100%; max-width: 200px;">
+      <span class="btn-text">Load more</span>
+      <span class="spinner" style="display: none;"><i class="bi bi-arrow-repeat rotate"></i> Loading...</span>
+    </button>
+  </div>
+  
+  {% else %}
+  <p class="empty-state" style="padding: 12px 0; margin: 0; font-size: 0.9rem;">
+    No expenses yet. <a href="{% url 'expense_create' group.pk %}">Add the first one</a>.
+  </p>
+  {% endif %}
+</div>
+
+<script>
+  document.addEventListener('DOMContentLoaded', function() {
+    const container = document.getElementById('expenses-container');
+    const loadMoreBtn = document.getElementById('load-more-btn');
+    
+    if (container && loadMoreBtn) {
+      let nextPage = 2;
+      const btnText = loadMoreBtn.querySelector('.btn-text');
+      const spinner = loadMoreBtn.querySelector('.spinner');
+
+      loadMoreBtn.addEventListener('click', async function() {
+        loadMoreBtn.disabled = true;
+        btnText.style.display = 'none';
+        spinner.style.display = 'inline-block';
+
+        try {
+          const baseUrl = container.getAttribute('data-url');
+          const response = await fetch(`${baseUrl}?page=${nextPage}`);
+          
+          if (response.status === 204) {
+            loadMoreBtn.style.display = 'none';
+            return;
+          }
+          
+          if (!response.ok) throw new Error('Network error');
+
+          const htmlChunk = await response.text();
+          
+          // FIXED: If content returned is empty or whitespace only, hide button
+          if (!htmlChunk || !htmlChunk.trim()) {
+            loadMoreBtn.style.display = 'none';
+            return;
+          }
+
+          container.insertAdjacentHTML('beforeend', htmlChunk);
+          nextPage++;
+          
+          loadMoreBtn.disabled = false;
+          btnText.style.display = 'inline-block';
+        } catch (error) {
+          console.error("Failed to load more expenses:", error);
+          alert("Could not load expenses. Please try again.");
+          loadMoreBtn.disabled = false;
+          btnText.style.display = 'inline-block';
+        } finally {
+          spinner.style.display = 'none';
+        }
+      });
+    }
+  });
+</script>
+
+<style>
+  .rotate {
+    animation: spin 1s linear infinite;
+    display: inline-block;
+  }
+  @keyframes spin { 100% { transform: rotate(360deg); } }
+  
+  .expense-overlay-link {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 1;
+  }
+  .expense-row-link:hover {
+    background-color: var(--panel-2);
+  }
+  .expense-row-link:hover .expense-title-text {
+    color: var(--accent-2) !important;
+  }
+</style>
+
+<script>
+  document.addEventListener('DOMContentLoaded', function() {
+    const debtsTrigger = document.querySelector('.debts-trigger');
+    const debtsContent = document.querySelector('.debts-content');
+    const debtsIcon = document.querySelector('.debts-icon');
+    if (debtsTrigger) {
+      debtsTrigger.addEventListener('click', function() {
+        if (debtsContent.style.display === 'none' || !debtsContent.style.display) {
+          debtsContent.style.display = 'block';
+          debtsIcon.style.transform = 'rotate(90deg)';
+        } else {
+          debtsContent.style.display = 'none';
+          debtsIcon.style.transform = 'rotate(0deg)';
+        }
+      });
+    }
+
+    const expandTrigger = document.querySelector('.expand-trigger');
+    const expandableContent = document.querySelector('.expandable-content');
+    const toggleIcon = document.querySelector('.toggle-icon');
+    if (expandTrigger) {
+      expandTrigger.addEventListener('click', function() {
+        if (expandableContent.style.display === 'none' || !expandableContent.style.display) {
+          expandableContent.style.display = 'block';
+          toggleIcon.style.transform = 'rotate(90deg)';
+        } else {
+          expandableContent.style.display = 'none';
+          toggleIcon.style.transform = 'rotate(0deg)';
+        }
+      });
+    }
+  });
+</script>
+{% endblock %}
